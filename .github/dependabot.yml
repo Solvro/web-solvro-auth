@@ -28,3 +28,13 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 15
+
+  - package-ecosystem: "maven"
+    directory: "/keycloak-usos-provider"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "org.keycloak:*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
