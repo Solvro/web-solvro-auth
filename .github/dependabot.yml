@@ -1,4 +1,10 @@
 version: 2
+
+multi-ecosystem-groups:
+  keycloak:
+    schedule:
+      interval: "weekly"
+
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -28,3 +34,37 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 15
+
+  - package-ecosystem: "maven"
+    directory: "/keycloak-usos-provider"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "org.keycloak:*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+
+  - package-ecosystem: "maven"
+    directory: "/keycloak-usos-provider"
+    patterns: ["org.keycloak:*"]
+    multi-ecosystem-group: "keycloak"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "quay.io/keycloak/keycloak"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    patterns: ["quay.io/keycloak/keycloak"]
+    multi-ecosystem-group: "keycloak"
