@@ -59,5 +59,12 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "quay.io/keycloak/keycloak"
+
+  - package-ecosystem: "docker"
+    directory: "/"
     patterns: ["quay.io/keycloak/keycloak"]
     multi-ecosystem-group: "keycloak"
