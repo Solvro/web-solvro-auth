@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:25-alpine AS build
 RUN apk update && apk add --no-cache openjdk17 maven
 WORKDIR /app
 COPY . .
