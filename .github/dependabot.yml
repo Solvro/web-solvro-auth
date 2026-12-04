@@ -1,4 +1,10 @@
 version: 2
+
+multi-ecosystem-groups:
+  keycloak:
+    schedule:
+      interval: "weekly"
+
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -31,10 +37,14 @@ updates:
 
   - package-ecosystem: "maven"
     directory: "/keycloak-usos-provider"
-    schedule:
-      interval: "weekly"
+    patterns: ["*"]
+    multi-ecosystem-group: "keycloak"
     ignore:
-      - dependency-name: "org.keycloak:*"
+      - dependency-name: "*"
         update-types:
-          - "version-update:semver-minor"
           - "version-update:semver-major"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    patterns: ["quay.io/keycloak/keycloak"]
+    multi-ecosystem-group: "keycloak"
