@@ -22,6 +22,8 @@ import org.keycloak.events.EventBuilder;
 import org.keycloak.models.FederatedIdentityModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserModel;
+import org.keycloak.models.UserSessionModel;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.QueryParam;
@@ -89,6 +91,12 @@ public class UsosIdentityProvider extends AbstractIdentityProvider<UsosIdentityP
     public Response retrieveToken(KeycloakSession session, FederatedIdentityModel identity) {
         return Response.ok(identity.getToken()).build();
     }
+
+    @Override
+    public Response retrieveToken(KeycloakSession session, FederatedIdentityModel identity,
+            UserSessionModel userSession, UserModel user) {
+        return retrieveToken(session, identity);
+    }
     
     @Override
     public void preprocessFederatedIdentity(KeycloakSession session, RealmModel realm, 
@@ -123,7 +131,7 @@ public class UsosIdentityProvider extends AbstractIdentityProvider<UsosIdentityP
             try {
                 if (oauthVerifier == null || oauthToken == null) {
                     LOGGER.error("Missing oauth_verifier or oauth_token parameters");
-                    return callback.error("Missing OAuth parameters");
+                    return callback.error(getConfig().getModel(), "Missing OAuth parameters");
                 }
                 
                 // Retrieve request token from session
@@ -134,7 +142,7 @@ public class UsosIdentityProvider extends AbstractIdentityProvider<UsosIdentityP
                 
                 if (requestToken == null || requestTokenSecret == null) {
                     LOGGER.error("Request token not found in session");
-                    return callback.error("Request token not found in session");
+                    return callback.error(getConfig().getModel(), "Request token not found in session");
                 }
                 
                 // Step 2: Exchange request token for access token
@@ -164,7 +172,7 @@ public class UsosIdentityProvider extends AbstractIdentityProvider<UsosIdentityP
                 
             } catch (Exception e) {
                 LOGGER.error("Error processing OAuth callback", e);
-                return callback.error("Authentication failed: " + e.getMessage());
+                return callback.error(getConfig().getModel(), "Authentication failed: " + e.getMessage());
             }
         }
     }
