@@ -9,7 +9,7 @@ RUN npm run build-keycloak-theme
 WORKDIR /app/keycloak-usos-provider
 RUN mvn clean package
 
-FROM quay.io/keycloak/keycloak:26.7.2
+FROM quay.io/keycloak/keycloak:26.8.2-3
 WORKDIR /opt/keycloak
 COPY --from=build /app/dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar /opt/keycloak/providers/
 COPY --from=build /app/keycloak-usos-provider/target/keycloak-usos-provider-1.0.0.jar /opt/keycloak/providers/
