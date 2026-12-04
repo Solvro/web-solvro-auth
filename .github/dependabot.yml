@@ -37,7 +37,20 @@ updates:
 
   - package-ecosystem: "maven"
     directory: "/keycloak-usos-provider"
-    patterns: ["*"]
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "org.keycloak:*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+
+  - package-ecosystem: "maven"
+    directory: "/keycloak-usos-provider"
+    patterns: ["org.keycloak:*"]
     multi-ecosystem-group: "keycloak"
     ignore:
       - dependency-name: "*"
