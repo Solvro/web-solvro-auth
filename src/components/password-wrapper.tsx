@@ -30,13 +30,13 @@ export function PasswordWrapper(props: {
           isPasswordRevealed ? "hidePassword" : "showPassword",
         )}
         aria-controls={passwordInputId}
+        data-password-visible={isPasswordRevealed}
         onClick={toggleIsPasswordRevealed}
       >
-        {isPasswordRevealed ? (
-          <EyeClosedIcon aria-hidden="true" />
-        ) : (
-          <EyeIcon aria-hidden="true" />
-        )}
+        <span aria-hidden="true" className="auth-password-eye">
+          <EyeIcon className="auth-password-eye-open" />
+          <EyeClosedIcon className="auth-password-eye-closed" />
+        </span>
       </Button>
     </div>
   );

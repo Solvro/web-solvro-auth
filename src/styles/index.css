@@ -571,8 +571,37 @@ html {
   border-radius: 0.25rem;
 }
 
-.auth-shell.auth-sign-in .auth-link:hover {
-  text-underline-offset: 0.28em;
+@media (hover: hover) {
+  .auth-shell.auth-sign-in .auth-link:hover:not(:focus-visible) {
+    text-decoration-color: transparent;
+  }
+}
+
+.auth-password-eye {
+  display: grid;
+  pointer-events: none;
+}
+
+.auth-password-eye > svg {
+  grid-area: 1 / 1;
+}
+
+.auth-password-eye-open {
+  opacity: 0;
+  transform: scaleY(0.18);
+}
+
+.auth-password-eye-closed {
+  opacity: 1;
+}
+
+.auth-password-toggle[data-password-visible="true"] .auth-password-eye-open {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.auth-password-toggle[data-password-visible="true"] .auth-password-eye-closed {
+  opacity: 0;
 }
 
 .auth-sign-in
@@ -585,7 +614,7 @@ html {
     .auth-password-toggle
   ) {
   transition-property:
-    background-color, border-color, color, text-underline-offset, box-shadow,
+    background-color, border-color, color, text-decoration-color, box-shadow,
     transform;
   transition-duration: var(--auth-transition-duration, 0ms);
   transition-timing-function: ease-out;
@@ -594,6 +623,12 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   .auth-sign-in {
     --auth-transition-duration: 160ms;
+  }
+
+  .auth-password-eye > svg {
+    transition:
+      opacity 140ms ease-out,
+      transform 180ms ease-out;
   }
 
   .auth-sign-in .auth-button:active:not(:disabled) {
