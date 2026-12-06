@@ -12,6 +12,7 @@ import { Fragment, useEffect } from "react";
 
 import { PasswordWrapper } from "@/components/password-wrapper";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 import type { KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
@@ -29,7 +30,7 @@ export default function UserProfileFormFields(
     AfterField,
   } = props;
 
-  const { advancedMsg } = i18n;
+  const { advancedMsg, msg } = i18n;
 
   const {
     formState: { formFieldStates, isFormSubmittable },
@@ -47,9 +48,21 @@ export default function UserProfileFormFields(
   const groupNameRef = { current: "" };
 
   return (
-    <div className="prose dark:prose-invert">
+    <div className="auth-profile-fields grid min-w-0 gap-4">
       {formFieldStates.map(
         ({ attribute, displayableErrors, valueOrValues }) => {
+          const inputType = attribute.annotations.inputType;
+          const isHidden =
+            inputType === "hidden" ||
+            inputType === "html5-hidden" ||
+            (attribute.name === "password-confirm" &&
+              !doMakeUserConfirmPassword);
+          const Label =
+            inputType === "select-radiobuttons" ||
+            inputType === "multiselect-checkboxes"
+              ? "span"
+              : "label";
+
           return (
             <Fragment key={attribute.name}>
               <GroupLabel
@@ -69,27 +82,36 @@ export default function UserProfileFormFields(
                 />
               )}
               <div
-                style={{
-                  display:
-                    attribute.name === "password-confirm" &&
-                    !doMakeUserConfirmPassword
-                      ? "none"
-                      : undefined,
-                }}
+                className={cn(kcClsx("kcFormGroupClass"), "auth-field")}
+                style={{ display: isHidden ? "none" : undefined }}
               >
-                <div className="mx-6">
-                  <label htmlFor={attribute.name} className="">
+                <div className={kcClsx("kcLabelWrapperClass")}>
+                  <Label
+                    id={`label-${attribute.name}`}
+                    htmlFor={Label === "label" ? attribute.name : undefined}
+                    className={cn(kcClsx("kcLabelClass"), "auth-label")}
+                  >
                     {advancedMsg(attribute.displayName ?? "")}
-                  </label>
-                  {attribute.required && (
-                    <span className="text-danger"> *</span>
-                  )}
+                    {attribute.required && <span aria-hidden="true"> *</span>}
+                    {attribute.required &&
+                      inputType === "multiselect-checkboxes" && (
+                        <span className="sr-only">
+                          {" "}
+                          {msg("authRequiredSelection")}
+                        </span>
+                      )}
+                  </Label>
                 </div>
-                <div className={kcClsx("kcInputWrapperClass")}>
+                <div
+                  className={cn(kcClsx("kcInputWrapperClass"), "auth-field")}
+                >
                   {attribute.annotations.inputHelperTextBefore !==
                     undefined && (
                     <div
-                      className={kcClsx("kcInputHelperTextBeforeClass")}
+                      className={cn(
+                        kcClsx("kcInputHelperTextBeforeClass"),
+                        "text-sm text-muted-foreground",
+                      )}
                       id={`form-help-text-before-${attribute.name}`}
                       aria-live="polite"
                     >
@@ -112,7 +134,10 @@ export default function UserProfileFormFields(
                   />
                   {attribute.annotations.inputHelperTextAfter !== undefined && (
                     <div
-                      className={kcClsx("kcInputHelperTextAfterClass")}
+                      className={cn(
+                        kcClsx("kcInputHelperTextAfterClass"),
+                        "text-sm text-muted-foreground",
+                      )}
                       id={`form-help-text-after-${attribute.name}`}
                       aria-live="polite"
                     >
@@ -161,7 +186,7 @@ function GroupLabel(props: {
 
       return (
         <div
-          className={kcClsx("kcFormGroupClass")}
+          className={cn(kcClsx("kcFormGroupClass"), "auth-field")}
           {...Object.fromEntries(
             Object.entries(attribute.group.html5DataAnnotations).map(
               ([key, value]) => [`data-${key}`, value],
@@ -177,12 +202,15 @@ function GroupLabel(props: {
 
             return (
               <div className={kcClsx("kcContentWrapperClass")}>
-                <label
+                <h2
                   id={`header-${attribute.group.name}`}
-                  className={kcClsx("kcFormGroupHeader")}
+                  className={cn(
+                    kcClsx("kcFormGroupHeader"),
+                    "text-base font-semibold",
+                  )}
                 >
                   {groupHeaderText}
-                </label>
+                </h2>
               </div>
             );
           })()}
@@ -195,12 +223,12 @@ function GroupLabel(props: {
 
               return (
                 <div className={kcClsx("kcLabelWrapperClass")}>
-                  <label
+                  <p
                     id={`description-${attribute.group.name}`}
-                    className={kcClsx("kcLabelClass")}
+                    className="text-sm text-muted-foreground"
                   >
                     {groupDescriptionText}
-                  </label>
+                  </p>
                 </div>
               );
             }
@@ -213,6 +241,41 @@ function GroupLabel(props: {
   }
 
   return null;
+}
+
+function getFieldErrorId(
+  attributeName: string,
+  fieldIndex: number | undefined,
+) {
+  return fieldIndex === undefined
+    ? `input-error-${attributeName}`
+    : `input-error-${attributeName}-${fieldIndex}`;
+}
+
+function getInputDescription(
+  attribute: Attribute,
+  displayableErrors: FormFieldError[],
+  fieldIndex?: number,
+) {
+  const errors = displayableErrors.filter(
+    (error) =>
+      error.fieldIndex === undefined || error.fieldIndex === fieldIndex,
+  );
+  const descriptionIds = new Set(
+    errors.map((error) => getFieldErrorId(attribute.name, error.fieldIndex)),
+  );
+
+  if (attribute.annotations.inputHelperTextBefore !== undefined) {
+    descriptionIds.add(`form-help-text-before-${attribute.name}`);
+  }
+  if (attribute.annotations.inputHelperTextAfter !== undefined) {
+    descriptionIds.add(`form-help-text-after-${attribute.name}`);
+  }
+
+  return {
+    "aria-describedby": Array.from(descriptionIds).join(" ") || undefined,
+    "aria-invalid": errors.length > 0,
+  };
 }
 
 function FieldErrors(props: {
@@ -233,18 +296,16 @@ function FieldErrors(props: {
 
   return (
     <span
-      id={`input-error-${attribute.name}${fieldIndex === undefined ? "" : `-${fieldIndex}`}`}
-      className={kcClsx("kcInputErrorMessageClass")}
+      id={getFieldErrorId(attribute.name, fieldIndex)}
+      className={cn(kcClsx("kcInputErrorMessageClass"), "auth-field-error")}
       aria-live="polite"
     >
-      {displayableErrors
-        .filter((error) => error.fieldIndex === fieldIndex)
-        .map(({ errorMessage }, i, arr) => (
-          <Fragment key={i}>
-            {errorMessage}
-            {arr.length - 1 !== i && <br />}
-          </Fragment>
-        ))}
+      {displayableErrors.map(({ errorMessage }, i, arr) => (
+        <Fragment key={i}>
+          {errorMessage}
+          {arr.length - 1 !== i && <br />}
+        </Fragment>
+      ))}
     </span>
   );
 }
@@ -288,11 +349,7 @@ function InputFieldByType(props: InputFieldByTypeProps) {
         attribute.name === "password-confirm"
       ) {
         return (
-          <PasswordWrapper
-            kcClsx={props.kcClsx}
-            i18n={props.i18n}
-            passwordInputId={attribute.name}
-          >
+          <PasswordWrapper i18n={props.i18n} passwordInputId={attribute.name}>
             {inputNode}
           </PasswordWrapper>
         );
@@ -317,6 +374,7 @@ function InputTag(
   } = props;
 
   const { advancedMsgStr } = i18n;
+  const isRepeatedInput = fieldIndex !== undefined && fieldIndex > 0;
 
   return (
     <>
@@ -330,8 +388,13 @@ function InputTag(
 
           return inputType ?? "text";
         })()}
-        id={attribute.name}
+        id={
+          isRepeatedInput
+            ? `${attribute.name}-${fieldIndex + 1}`
+            : attribute.name
+        }
         name={attribute.name}
+        className={cn(kcClsx("kcInputClass"), "auth-input")}
         value={(() => {
           if (fieldIndex !== undefined) {
             assert(valueOrValues instanceof Array);
@@ -342,10 +405,11 @@ function InputTag(
 
           return valueOrValues;
         })()}
-        aria-invalid={
-          displayableErrors.find((error) => error.fieldIndex === fieldIndex) !==
-          undefined
+        aria-required={attribute.required}
+        aria-labelledby={
+          isRepeatedInput ? `label-${attribute.name}` : undefined
         }
+        {...getInputDescription(attribute, displayableErrors, fieldIndex)}
         disabled={attribute.readOnly}
         autoComplete={attribute.autocomplete}
         placeholder={
@@ -456,32 +520,33 @@ function AddRemoveButtonsMultiValuedAttribute(props: {
 
   const idPostfix = `-${attribute.name}-${fieldIndex + 1}`;
 
+  if (!hasAdd && !hasRemove) {
+    return null;
+  }
+
   return (
-    <>
+    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
       {hasRemove && (
-        <>
-          <button
-            id={`kc-remove${idPostfix}`}
-            type="button"
-            className="pf-c-button pf-m-inline pf-m-link"
-            onClick={() =>
-              dispatchFormAction({
-                action: "update",
-                name: attribute.name,
-                valueOrValues: values.filter((_, i) => i !== fieldIndex),
-              })
-            }
-          >
-            {msg("remove")}
-          </button>
-          {hasAdd ? <>&nbsp;|&nbsp;</> : null}
-        </>
+        <button
+          id={`kc-remove${idPostfix}`}
+          type="button"
+          className="auth-link"
+          onClick={() =>
+            dispatchFormAction({
+              action: "update",
+              name: attribute.name,
+              valueOrValues: values.filter((_, i) => i !== fieldIndex),
+            })
+          }
+        >
+          {msg("remove")}
+        </button>
       )}
       {hasAdd && (
         <button
           id={`kc-add${idPostfix}`}
           type="button"
-          className="pf-c-button pf-m-inline pf-m-link"
+          className="auth-link"
           onClick={() =>
             dispatchFormAction({
               action: "update",
@@ -493,7 +558,7 @@ function AddRemoveButtonsMultiValuedAttribute(props: {
           {msg("addValue")}
         </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -553,16 +618,21 @@ function InputTagSelects(props: InputFieldByTypeProps) {
   })();
 
   return (
-    <>
+    <div
+      role={inputType === "radio" ? "radiogroup" : "group"}
+      aria-labelledby={`label-${attribute.name}`}
+      aria-required={inputType === "radio" ? attribute.required : undefined}
+      {...getInputDescription(attribute, props.displayableErrors)}
+      className="grid gap-2"
+    >
       {options.map((option) => (
-        <div key={option} className={classDiv}>
+        <div key={option} className={cn(classDiv, "flex items-start gap-2")}>
           <input
             type={inputType}
             id={`${attribute.name}-${option}`}
             name={attribute.name}
             value={option}
-            className={classInput}
-            aria-invalid={props.displayableErrors.length !== 0}
+            className={cn(classInput, "mt-1 h-4 w-4 shrink-0 accent-primary")}
             disabled={attribute.readOnly}
             checked={
               valueOrValues instanceof Array
@@ -608,7 +678,7 @@ function InputTagSelects(props: InputFieldByTypeProps) {
           </label>
         </div>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -629,8 +699,9 @@ function TextareaTag(props: InputFieldByTypeProps) {
     <textarea
       id={attribute.name}
       name={attribute.name}
-      className={kcClsx("kcInputClass")}
-      aria-invalid={displayableErrors.length !== 0}
+      className={cn(kcClsx("kcInputClass"), "auth-input")}
+      aria-required={attribute.required}
+      {...getInputDescription(attribute, displayableErrors)}
       disabled={attribute.readOnly}
       cols={
         attribute.annotations.inputTypeCols === undefined
@@ -682,8 +753,9 @@ function SelectTag(props: InputFieldByTypeProps) {
     <select
       id={attribute.name}
       name={attribute.name}
-      className={kcClsx("kcInputClass")}
-      aria-invalid={displayableErrors.length !== 0}
+      className={cn(kcClsx("kcInputClass"), "auth-input")}
+      aria-required={attribute.required}
+      {...getInputDescription(attribute, displayableErrors)}
       disabled={attribute.readOnly}
       multiple={isMultiple}
       size={

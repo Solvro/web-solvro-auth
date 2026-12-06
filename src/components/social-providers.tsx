@@ -1,86 +1,55 @@
-import type { KcClsx } from "keycloakify/login/lib/kcClsx";
-import { clsx } from "keycloakify/tools/clsx";
-import React from "react";
+import { kcSanitize } from "keycloakify/lib/kcSanitize";
 
 import type { I18nMessage } from "@/login/i18n";
 
 import { Button } from "./ui/button";
+import { Separator } from "./ui/separator";
 
-export interface SocialProvidersProps {
-  social: {
-    providers?: Array<{
-      alias: string;
-      loginUrl: string;
-      displayName: string;
-      iconClasses?: string;
-    }>;
-  };
-  kcClsx: KcClsx;
-
+interface SocialProvidersProps {
+  providers?: Array<{
+    alias: string;
+    loginUrl: string;
+    displayName: string;
+    iconClasses?: string;
+  }>;
   msg: I18nMessage;
-  realm: {
-    password: boolean;
-  };
 }
 
-export const SocialProviders: React.FC<SocialProvidersProps> = ({
-  social,
-  msg,
-  realm,
-}) => {
-  const providers = social.providers || [];
+export function SocialProviders({ providers, msg }: SocialProvidersProps) {
+  if (!providers?.length) {
+    return null;
+  }
 
   return (
-    realm.password &&
-    providers.length > 0 && (
-      <>
-        {realm.password &&
-          social.providers !== undefined &&
-          social.providers.length !== 0 && (
-            <div id="kc-social-providers" className="mt-5 space-y-7">
-              <h2 className="mt-7 text-center text-lg">
-                {msg("identity-provider-login-label")}
-              </h2>
-              <div
-                className={clsx(
-                  "grid grid-cols-1 gap-2 text-lg",
-                  social.providers.length > 1
-                    ? "md:grid-cols-2"
-                    : "grid-cols-1",
+    <div id="kc-social-providers" className="space-y-3">
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <Separator className="w-auto flex-1" aria-hidden="true" />
+        <span>{msg("identity-provider-login-label")}</span>
+        <Separator className="w-auto flex-1" aria-hidden="true" />
+      </div>
+      <ul className="grid list-none gap-2">
+        {providers.map((provider) => (
+          <li key={provider.alias} className="min-w-0">
+            <Button
+              asChild
+              variant="outline"
+              className="auth-button auth-button-secondary"
+            >
+              <a id={`social-${provider.alias}`} href={provider.loginUrl}>
+                {provider.iconClasses && (
+                  <i className={provider.iconClasses} aria-hidden="true" />
                 )}
-              >
-                {social.providers.map((...[p]) => (
-                  <Button
-                    asChild
-                    variant="secondary"
-                    key={p.alias}
-                    className="not-prose my-1.5 w-full items-center rounded-lg border px-3 py-1"
-                  >
-                    <a
-                      id={`social-${p.alias}`}
-                      className="flex w-full flex-row items-center justify-center py-2"
-                      type="button"
-                      href={p.loginUrl}
-                    >
-                      {p.iconClasses && (
-                        <i
-                          className={clsx(p.iconClasses)}
-                          aria-hidden="true"
-                        ></i>
-                      )}
-                      <span
-                        className="mx-3"
-                        dangerouslySetInnerHTML={{
-                          __html: p.displayName,
-                        }}
-                      ></span>
-                    </a>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-      </>
-    )
+                <span
+                  className="min-w-0 whitespace-normal [overflow-wrap:anywhere]"
+                  dangerouslySetInnerHTML={{
+                    __html: kcSanitize(provider.displayName),
+                  }}
+                />
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
-};
+}

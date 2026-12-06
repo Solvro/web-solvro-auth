@@ -99,6 +99,7 @@ export const WithFavoritePet: Story = {
                 },
               },
               annotations: {
+                inputType: "select",
                 inputOptionLabelsI18nPrefix:
                   "profile.attributes.favoritePet.options",
               },
@@ -150,6 +151,26 @@ export const WithNewsletter: Story = {
   ),
 };
 
+export const WithRequiredCheckboxGroup: Story = {
+  args: {
+    kcContext: {
+      locale: { currentLanguageTag: "en" },
+      profile: {
+        attributesByName: {
+          contactMethods: {
+            name: "contactMethods",
+            displayName: "Preferred contact methods",
+            validators: { options: { options: ["Email", "Phone"] } },
+            annotations: { inputType: "multiselect-checkboxes" },
+            required: true,
+            readOnly: false,
+          } satisfies Attribute,
+        },
+      },
+    },
+  },
+};
+
 export const WithEmailAsUsername: Story = {
   render: () => (
     <KcPageStory
@@ -189,6 +210,19 @@ export const WithRecaptchaFrench: Story = {
         scripts: ["https://www.google.com/recaptcha/api.js?hl=fr"],
         recaptchaRequired: true,
         recaptchaSiteKey: "6LfQHvApAAAAAE73SYTd5vS0lB1Xr7zdiQ-6iBVa",
+      }}
+    />
+  ),
+};
+
+export const WithInvisibleRecaptcha: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        recaptchaRequired: true,
+        recaptchaVisible: false,
+        recaptchaAction: "register",
+        recaptchaSiteKey: "storybook-site-key",
       }}
     />
   ),

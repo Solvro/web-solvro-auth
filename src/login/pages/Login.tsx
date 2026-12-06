@@ -1,3 +1,4 @@
+import { kcSanitize } from "keycloakify/lib/kcSanitize";
 import { getKcClsx } from "keycloakify/login/lib/kcClsx";
 import type { PageProps } from "keycloakify/login/pages/PageProps";
 import { useState } from "react";
@@ -9,7 +10,6 @@ import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Separator } from "../../components/ui/separator";
 import type { KcContext } from "../KcContext";
 import type { I18n } from "../i18n";
 
@@ -17,11 +17,7 @@ export default function Login(
   props: PageProps<Extract<KcContext, { pageId: "login.ftl" }>, I18n>,
 ) {
   const { kcContext, i18n, doUseDefaultCss, Template, classes } = props;
-
-  const { kcClsx } = getKcClsx({
-    doUseDefaultCss,
-    classes,
-  });
+  const { kcClsx } = getKcClsx({ doUseDefaultCss, classes });
 
   const {
     social,
@@ -33,10 +29,28 @@ export default function Login(
     registrationDisabled,
     messagesPerField,
   } = kcContext;
-
-  const { msg, msgStr } = i18n;
+  const { msg } = i18n;
 
   const [isLoginButtonDisabled, setIsLoginButtonDisabled] = useState(false);
+
+  const hasCredentialError = messagesPerField.existsError(
+    "username",
+    "password",
+  );
+  const credentialErrorId = hasCredentialError ? "input-error" : undefined;
+  const credentialError = hasCredentialError && (
+    <div
+      id={credentialErrorId}
+      className="auth-field-error"
+      aria-live="polite"
+      dangerouslySetInnerHTML={{
+        __html: kcSanitize(
+          messagesPerField.getFirstError("username", "password"),
+        ),
+      }}
+    />
+  );
+  const showRememberMe = realm.rememberMe && !usernameHidden;
 
   return (
     <Template
@@ -44,50 +58,41 @@ export default function Login(
       i18n={i18n}
       doUseDefaultCss={doUseDefaultCss}
       classes={classes}
-      displayMessage={!messagesPerField.existsError("username", "password")}
+      displayMessage={!hasCredentialError}
       headerNode={msg("loginAccountTitle")}
       displayInfo={
         realm.password && realm.registrationAllowed && !registrationDisabled
       }
       infoNode={
-        <div id="kc-registration" className="">
-          <span className="text-foreground">
-            {msgStr("noAccount")}{" "}
-            <a
-              tabIndex={8}
-              href={url.registrationUrl}
-              className="link-style mx-5"
-            >
-              {msgStr("doRegister")}
-            </a>
-          </span>
-        </div>
+        <p
+          id="kc-registration"
+          className="text-center text-sm text-muted-foreground"
+        >
+          {msg("noAccount")}{" "}
+          <a href={url.registrationUrl} className="auth-link">
+            {msg("doRegister")}
+          </a>
+        </p>
       }
       socialProvidersNode={
-        <SocialProviders
-          social={social ?? {}}
-          kcClsx={kcClsx}
-          msg={msg}
-          realm={realm}
-        />
+        realm.password && (
+          <SocialProviders providers={social?.providers} msg={msg} />
+        )
       }
     >
-      <div id="kc-form">
-        <div id="kc-form-wrapper">
-          {realm.password && (
+      {realm.password && (
+        <div id="kc-form">
+          <div id="kc-form-wrapper">
             <form
               id="kc-form-login"
-              onSubmit={() => {
-                setIsLoginButtonDisabled(true);
-                return true;
-              }}
+              onSubmit={() => setIsLoginButtonDisabled(true)}
               action={url.loginAction}
               method="post"
-              className="space-y-6"
+              className="auth-form"
             >
               {!usernameHidden && (
-                <div>
-                  <Label htmlFor="username">
+                <div className="auth-field">
+                  <Label htmlFor="username" className="auth-label">
                     {!realm.loginWithEmailAllowed
                       ? msg("username")
                       : !realm.registrationEmailAsUsername
@@ -95,118 +100,85 @@ export default function Login(
                         : msg("email")}
                   </Label>
                   <Input
-                    tabIndex={2}
                     id="username"
-                    className=""
+                    className="auth-input"
                     name="username"
                     defaultValue={login.username ?? ""}
                     type="text"
                     autoFocus
                     autoComplete="username"
-                    aria-invalid={messagesPerField.existsError(
-                      "username",
-                      "password",
-                    )}
+                    aria-invalid={hasCredentialError}
+                    aria-describedby={credentialErrorId}
                   />
-                  {messagesPerField.existsError("username", "password") && (
-                    <div
-                      id="input-error"
-                      className="input-error py-3"
-                      aria-live="polite"
-                      dangerouslySetInnerHTML={{
-                        __html: messagesPerField.getFirstError(
-                          "username",
-                          "password",
-                        ),
-                      }}
-                    />
-                  )}
+                  {credentialError}
                 </div>
               )}
 
-              <div>
-                <Label htmlFor="password">{msg("password")}</Label>
-                <PasswordWrapper
-                  kcClsx={kcClsx}
-                  i18n={i18n}
-                  passwordInputId="password"
-                >
+              <div className="auth-field">
+                <Label htmlFor="password" className="auth-label">
+                  {msg("password")}
+                </Label>
+                <PasswordWrapper i18n={i18n} passwordInputId="password">
                   <Input
-                    tabIndex={3}
                     id="password"
-                    className="text-foreground"
+                    className="auth-input"
                     name="password"
                     type="password"
                     autoComplete="current-password"
-                    aria-invalid={messagesPerField.existsError(
-                      "username",
-                      "password",
-                    )}
+                    aria-invalid={hasCredentialError}
+                    aria-describedby={credentialErrorId}
                   />
                 </PasswordWrapper>
-                {usernameHidden &&
-                  messagesPerField.existsError("username", "password") && (
-                    <span
-                      id="input-error"
-                      className={kcClsx("kcInputErrorMessageClass")}
-                      aria-live="polite"
-                      dangerouslySetInnerHTML={{
-                        __html: messagesPerField.getFirstError(
-                          "username",
-                          "password",
-                        ),
-                      }}
-                    />
-                  )}
+                {usernameHidden && credentialError}
               </div>
 
-              <div className="space-y-2 md:flex md:justify-between md:space-y-0">
-                <div>
-                  {realm.rememberMe && !usernameHidden && (
-                    <div className="flex items-center space-x-2">
+              {(showRememberMe || realm.resetPasswordAllowed) && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
+                  {showRememberMe && (
+                    <div className="flex min-w-0 items-center gap-2">
                       <Checkbox
-                        tabIndex={5}
                         id="rememberMe"
                         name="rememberMe"
                         defaultChecked={!!login.rememberMe}
                       />
-                      <label htmlFor="rememberMe">{msgStr("rememberMe")}</label>
+                      <Label
+                        htmlFor="rememberMe"
+                        className="inline-flex min-h-11 cursor-pointer items-center leading-normal"
+                      >
+                        {msg("rememberMe")}
+                      </Label>
                     </div>
                   )}
-                </div>
-                <div className="link-style">
                   {realm.resetPasswordAllowed && (
-                    <span>
-                      <a tabIndex={6} href={url.loginResetCredentialsUrl}>
-                        {msgStr("doForgotPassword")}
-                      </a>
-                    </span>
+                    <a
+                      href={url.loginResetCredentialsUrl}
+                      className="auth-link ml-auto flex min-h-11 items-center"
+                    >
+                      {msg("doForgotPassword")}
+                    </a>
                   )}
                 </div>
-              </div>
+              )}
 
               <div id="kc-form-buttons" className={kcClsx("kcFormGroupClass")}>
-                <Input
+                <input
                   type="hidden"
                   id="id-hidden-input"
                   name="credentialId"
                   value={auth.selectedCredential}
                 />
-
                 <Button
-                  tabIndex={7}
                   disabled={isLoginButtonDisabled}
                   type="submit"
-                  className="w-full"
+                  className="auth-button auth-button-primary"
                 >
-                  {msgStr("doLogIn")}
+                  {msg("doLogIn")}
                 </Button>
               </div>
-              <Separator />
             </form>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </Template>
   );
 }
