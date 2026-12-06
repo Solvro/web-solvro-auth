@@ -25,7 +25,7 @@ export function PasswordWrapper(props: {
         type="button"
         variant="outline"
         size="icon"
-        className="size-11 text-muted-foreground"
+        className="auth-password-toggle size-11 text-muted-foreground"
         aria-label={msgStr(
           isPasswordRevealed ? "hidePassword" : "showPassword",
         )}

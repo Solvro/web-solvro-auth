@@ -42,6 +42,10 @@ npm run start
 
 Komenda uruchomi Keycloak w kontenerze Docker z Twoim motywem.
 
+### Domyślny język
+
+W konsoli Keycloak, w ustawieniach realmu, otwórz zakładkę **Localization**. Włącz tłumaczenia, dodaj polski (`pl`) i angielski (`en`) do obsługiwanych języków i ustaw polski jako domyślny. Lokalny realm używa już tych ustawień. Keycloak może wybrać inny obsługiwany język na podstawie preferencji użytkownika lub przeglądarki.
+
 ### Budowanie motywu
 
 ```bash

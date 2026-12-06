@@ -102,7 +102,12 @@ export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
   const AlertIcon = showMessage ? alertIcons[message.type] : undefined;
 
   return (
-    <main className="auth-shell">
+    <main
+      className={clsx(
+        "auth-shell",
+        kcContext.pageId === "login.ftl" && "auth-sign-in",
+      )}
+    >
       <Card className="auth-card">
         <header className="auth-header">
           {realm.internationalizationEnabled && enabledLanguages.length > 1 && (
@@ -146,8 +151,11 @@ export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
             </div>
           )}
           <div className="auth-brand">
-            {/* Solvro's mark from web-hrownik/src/assets/logo_solvro.svg. */}
-            <img src={solvroMark} alt="Solvro" width={44} height={35} />
+            <div className="auth-brand-mark">
+              {/* Solvro's mark from web-hrownik/src/assets/logo_solvro.svg. */}
+              <img src={solvroMark} alt="" width={44} height={35} />
+            </div>
+            <span>Solvro Auth</span>
           </div>
           <h1 id="kc-page-title">{headerNode}</h1>
           {auth?.showUsername && !auth.showResetCredentials && (

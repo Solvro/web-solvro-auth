@@ -167,6 +167,15 @@ html {
 
 .auth-shell .auth-brand {
   display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-shell .auth-brand-mark {
+  display: grid;
   width: 4rem;
   height: 4rem;
   place-items: center;
@@ -174,7 +183,7 @@ html {
   background: #e7f0ff;
 }
 
-.auth-shell .auth-brand img {
+.auth-shell .auth-brand-mark img {
   display: block;
   width: 2.75rem;
   height: auto;
@@ -549,4 +558,45 @@ html {
 
 .auth-shell .kcFormPasswordVisibilityButtonClass::after {
   border: 0;
+}
+
+.auth-sign-in .auth-input::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
+}
+
+.auth-sign-in button.auth-checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0.25rem;
+}
+
+.auth-shell.auth-sign-in .auth-link:hover {
+  text-underline-offset: 0.28em;
+}
+
+.auth-sign-in
+  :is(
+    .auth-input,
+    .auth-button,
+    .auth-link,
+    .auth-checkbox,
+    .auth-locale-trigger,
+    .auth-password-toggle
+  ) {
+  transition-property:
+    background-color, border-color, color, text-underline-offset, box-shadow,
+    transform;
+  transition-duration: var(--auth-transition-duration, 0ms);
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-sign-in {
+    --auth-transition-duration: 160ms;
+  }
+
+  .auth-sign-in .auth-button:active:not(:disabled) {
+    transform: scale(0.985);
+  }
 }

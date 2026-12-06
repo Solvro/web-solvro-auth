@@ -105,6 +105,11 @@ export default function Login(
                     name="username"
                     defaultValue={login.username ?? ""}
                     type="text"
+                    placeholder={
+                      realm.loginWithEmailAllowed
+                        ? "elo.żelo@solvro.pl"
+                        : undefined
+                    }
                     autoFocus
                     autoComplete="username"
                     aria-invalid={hasCredentialError}
@@ -139,6 +144,7 @@ export default function Login(
                       <Checkbox
                         id="rememberMe"
                         name="rememberMe"
+                        className="auth-checkbox"
                         defaultChecked={!!login.rememberMe}
                       />
                       <Label

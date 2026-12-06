@@ -14,6 +14,11 @@ const { useI18n, ofTypeI18n } = i18nBuilder
       authRequiredSelection: "Wybierz co najmniej jedną opcję.",
       ...{
         "identity-provider-login-label": "Lub zaloguj się przez",
+        loginAccountTitle: "Zaloguj się",
+        doLogIn: "Zaloguj się",
+        doRegister: "Zarejestruj się",
+        username: "Nazwa użytkownika",
+        usernameOrEmail: "Nazwa użytkownika lub e-mail",
         showPassword: "Pokaż hasło",
         hidePassword: "Ukryj hasło",
       },
