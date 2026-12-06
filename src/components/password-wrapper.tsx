@@ -1,52 +1,42 @@
-import { I18n } from "keycloakify/login/i18n";
-import { KcClsx } from "keycloakify/login/lib/kcClsx";
-import { assert } from "keycloakify/tools/assert";
+import { useIsPasswordRevealed } from "keycloakify/tools/useIsPasswordRevealed";
 import { EyeClosedIcon, EyeIcon } from "lucide-react";
-import { useEffect, useReducer } from "react";
+import type { JSX } from "react";
+
+import type { I18n } from "@/login/i18n";
 
 import { Button } from "./ui/button";
 
 export function PasswordWrapper(props: {
-  kcClsx: KcClsx;
   i18n: I18n;
   passwordInputId: string;
   children: JSX.Element;
 }) {
   const { i18n, passwordInputId, children } = props;
-
   const { msgStr } = i18n;
-
-  const [isPasswordRevealed, toggleIsPasswordRevealed] = useReducer(
-    (isPasswordRevealed: boolean) => !isPasswordRevealed,
-    false,
-  );
-
-  useEffect(() => {
-    const passwordInputElement = document.getElementById(passwordInputId);
-
-    assert(passwordInputElement instanceof HTMLInputElement);
-
-    passwordInputElement.type = isPasswordRevealed ? "text" : "password";
-  }, [isPasswordRevealed]);
+  const { isPasswordRevealed, toggleIsPasswordRevealed } =
+    useIsPasswordRevealed({
+      passwordInputId,
+    });
 
   return (
-    <div className="flex space-x-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
       {children}
       <Button
         type="button"
+        variant="outline"
+        size="icon"
+        className="auth-password-toggle size-11 text-muted-foreground"
         aria-label={msgStr(
           isPasswordRevealed ? "hidePassword" : "showPassword",
         )}
         aria-controls={passwordInputId}
+        data-password-visible={isPasswordRevealed}
         onClick={toggleIsPasswordRevealed}
       >
-        <div>
-          {isPasswordRevealed ? (
-            <EyeClosedIcon className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <EyeIcon className="h-5 w-5" aria-hidden="true" />
-          )}
-        </div>
+        <span aria-hidden="true" className="auth-password-eye">
+          <EyeIcon className="auth-password-eye-open" />
+          <EyeClosedIcon className="auth-password-eye-closed" />
+        </span>
       </Button>
     </div>
   );

@@ -17,29 +17,37 @@ export const Default: Story = {
   render: () => <KcPageStory />,
 };
 
+const invalidCredentialMessages = {
+  existsError: (fieldName: string, ...otherFieldNames: string[]) =>
+    [fieldName, ...otherFieldNames].some(
+      (name) => name === "username" || name === "password",
+    ),
+  get: (fieldName: string) =>
+    fieldName === "username" || fieldName === "password"
+      ? "<strong>Invalid username or password.</strong>"
+      : "",
+};
+
 export const WithInvalidCredential: Story = {
   render: () => (
     <KcPageStory
       kcContext={{
-        login: {
-          username: "johndoe",
-        },
-        messagesPerField: {
-          // NOTE: The other functions of messagesPerField are derived from get() and
-          // existsError() so they are the only ones that need to mock.
-          existsError: (fieldName: string, ...otherFieldNames: string[]) => {
-            const fieldNames = [fieldName, ...otherFieldNames];
-            return (
-              fieldNames.includes("username") || fieldNames.includes("password")
-            );
-          },
-          get: (fieldName: string) => {
-            if (fieldName === "username" || fieldName === "password") {
-              return "Invalid username or password.";
-            }
-            return "";
-          },
-        },
+        login: { username: "johndoe" },
+        locale: { currentLanguageTag: "en" },
+        messagesPerField: invalidCredentialMessages,
+      }}
+    />
+  ),
+};
+
+export const WithInvalidCredentialAndHiddenUsername: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        auth: { attemptedUsername: "johndoe", showUsername: true },
+        usernameHidden: true,
+        locale: { currentLanguageTag: "en" },
+        messagesPerField: invalidCredentialMessages,
       }}
     />
   ),
@@ -75,11 +83,24 @@ export const WithoutPasswordReset: Story = {
   ),
 };
 
-export const WithEmailAsUsername: Story = {
+export const WithUsernameOnly: Story = {
   render: () => (
     <KcPageStory
       kcContext={{
         realm: { loginWithEmailAllowed: false },
+      }}
+    />
+  ),
+};
+
+export const WithEmailAsUsername: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        realm: {
+          loginWithEmailAllowed: true,
+          registrationEmailAsUsername: true,
+        },
       }}
     />
   ),
@@ -216,6 +237,18 @@ export const WithoutPasswordField: Story = {
     <KcPageStory
       kcContext={{
         realm: { password: false },
+        social: {
+          displayInfo: true,
+          providers: [
+            {
+              loginUrl: "usos",
+              alias: "usos",
+              providerId: "usos",
+              displayName: "USOS",
+              iconClasses: "fa fa-university",
+            },
+          ],
+        },
       }}
     />
   ),
@@ -412,4 +445,39 @@ export const WithSocialProvidersAndWithoutRememberMe: Story = {
       }}
     />
   ),
+};
+
+export const WithLongProviderNameInEnglish: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        locale: { currentLanguageTag: "en" },
+        social: {
+          displayInfo: false,
+          providers: [
+            {
+              loginUrl: "university",
+              alias: "university",
+              providerId: "university",
+              displayName:
+                "University Library and Student Services Identity Provider",
+            },
+          ],
+        },
+      }}
+    />
+  ),
+};
+
+export const WithLocalizedPasswordVisibility: Story = {
+  args: {
+    kcContext: {
+      locale: { currentLanguageTag: "de" },
+      "x-keycloakify": {
+        messages: {
+          showPassword: "Passwort anzeigen",
+        },
+      },
+    },
+  },
 };

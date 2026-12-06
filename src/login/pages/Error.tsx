@@ -1,7 +1,6 @@
 import { kcSanitize } from "keycloakify/lib/kcSanitize";
 import type { PageProps } from "keycloakify/login/pages/PageProps";
 
-import { buttonVariants } from "../../components/ui/button";
 import type { KcContext } from "../KcContext";
 import type { I18n } from "../i18n";
 
@@ -23,21 +22,15 @@ export default function Error(
       displayMessage={false}
       headerNode={msg("errorTitle")}
     >
-      <div id="kc-error-message">
-        <p
-          className="instruction"
+      <div id="kc-error-message" className="auth-form">
+        <div
+          className="instruction text-sm text-muted-foreground"
           dangerouslySetInnerHTML={{ __html: kcSanitize(message.summary) }}
         />
-        {!skipLink && client !== undefined && client.baseUrl !== undefined && (
-          <p>
-            <a
-              id="backToApplication"
-              href={client.baseUrl}
-              className={buttonVariants({ variant: "link" })}
-            >
-              {msg("backToApplication")}
-            </a>
-          </p>
+        {!skipLink && !!client?.baseUrl && (
+          <a id="backToApplication" href={client.baseUrl} className="auth-link">
+            {msg("backToApplication")}
+          </a>
         )}
       </div>
     </Template>

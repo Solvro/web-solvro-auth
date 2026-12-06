@@ -2,7 +2,7 @@ import { kcSanitize } from "keycloakify/lib/kcSanitize";
 import { getKcClsx } from "keycloakify/login/lib/kcClsx";
 import type { PageProps } from "keycloakify/login/pages/PageProps";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,13 @@ export default function LoginResetPassword(
 
   const { url, realm, auth, messagesPerField } = kcContext;
 
-  const { msg, msgStr } = i18n;
+  const { msg } = i18n;
+  const hasUsernameError = messagesPerField.existsError("username");
+  const usernameLabel = realm.loginWithEmailAllowed
+    ? realm.registrationEmailAsUsername
+      ? "email"
+      : "usernameOrEmail"
+    : "username";
 
   return (
     <Template
@@ -33,28 +39,29 @@ export default function LoginResetPassword(
       doUseDefaultCss={doUseDefaultCss}
       classes={classes}
       displayInfo
-      displayMessage={!messagesPerField.existsError("username")}
+      displayMessage={!hasUsernameError}
       infoNode={
-        realm.duplicateEmailsAllowed
-          ? msg("emailInstructionUsername")
-          : msg("emailInstruction")
+        <p id="kc-reset-password-instructions">
+          {realm.duplicateEmailsAllowed
+            ? msg("emailInstructionUsername")
+            : msg("emailInstruction")}
+        </p>
       }
       headerNode={msg("emailForgotTitle")}
     >
       <form
         id="kc-reset-password-form"
-        className={kcClsx("kcFormClass")}
+        className={cn(kcClsx("kcFormClass"), "auth-form")}
         action={url.loginAction}
         method="post"
       >
-        <div className={kcClsx("kcFormGroupClass")}>
+        <div className={cn(kcClsx("kcFormGroupClass"), "auth-field")}>
           <div className={kcClsx("kcLabelWrapperClass")}>
-            <label htmlFor="username" className={kcClsx("kcLabelClass")}>
-              {!realm.loginWithEmailAllowed
-                ? msg("username")
-                : !realm.registrationEmailAsUsername
-                  ? msg("usernameOrEmail")
-                  : msg("email")}
+            <label
+              htmlFor="username"
+              className={cn(kcClsx("kcLabelClass"), "auth-label")}
+            >
+              {msg(usernameLabel)}
             </label>
           </div>
           <div className={kcClsx("kcInputWrapperClass")}>
@@ -62,14 +69,23 @@ export default function LoginResetPassword(
               type="text"
               id="username"
               name="username"
-              autoFocus
+              autoComplete="username"
+              className={cn(kcClsx("kcInputClass"), "auth-input")}
               defaultValue={auth.attemptedUsername ?? ""}
-              aria-invalid={messagesPerField.existsError("username")}
+              aria-invalid={hasUsernameError}
+              aria-describedby={
+                hasUsernameError
+                  ? "input-error-username kc-reset-password-instructions"
+                  : "kc-reset-password-instructions"
+              }
             />
-            {messagesPerField.existsError("username") && (
+            {hasUsernameError && (
               <span
                 id="input-error-username"
-                className={kcClsx("kcInputErrorMessageClass")}
+                className={cn(
+                  kcClsx("kcInputErrorMessageClass"),
+                  "auth-field-error",
+                )}
                 aria-live="polite"
                 dangerouslySetInnerHTML={{
                   __html: kcSanitize(messagesPerField.get("username")),
@@ -78,30 +94,15 @@ export default function LoginResetPassword(
             )}
           </div>
         </div>
-        <div>
-          <div id="kc-form-options">
-            <div>
-              <span>
-                <a
-                  href={url.loginUrl}
-                  className={cn(
-                    buttonVariants({ variant: "link" }),
-                    "p-0 underline",
-                  )}
-                >
-                  {msg("backToLogin")}
-                </a>
-              </span>
-            </div>
-          </div>
-
-          <div id="kc-form-buttons" className="">
-            <input
-              className={cn(buttonVariants({ variant: "default" }), "w-full")}
-              type="submit"
-              value={msgStr("doSubmit")}
-            />
-          </div>
+        <div id="kc-form-buttons" className={kcClsx("kcFormButtonsClass")}>
+          <Button className="auth-button auth-button-primary" type="submit">
+            {msg("doSubmit")}
+          </Button>
+        </div>
+        <div id="kc-form-options" className="text-center">
+          <a href={url.loginUrl} className="auth-link">
+            {msg("backToLogin")}
+          </a>
         </div>
       </form>
     </Template>

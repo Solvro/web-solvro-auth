@@ -1,13 +1,23 @@
+import { kcSanitize } from "keycloakify/lib/kcSanitize";
 import { useInitialize } from "keycloakify/login/Template.useInitialize";
 import type { TemplateProps } from "keycloakify/login/TemplateProps";
 import { getKcClsx } from "keycloakify/login/lib/kcClsx";
 import { clsx } from "keycloakify/tools/clsx";
 import { useSetClassName } from "keycloakify/tools/useSetClassName";
-import { Globe2Icon } from "lucide-react";
+import {
+  CheckCircleIcon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  Globe2Icon,
+  InfoIcon,
+  RotateCcwIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { useEffect } from "react";
 
+import solvroMark from "../assets/solvro-mark.svg";
 import { Button } from "../components/ui/button";
-import { Card, CardContent } from "../components/ui/card";
+import { Card } from "../components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +26,20 @@ import {
 } from "../components/ui/dropdown-menu";
 import type { KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
+
+const alertIcons = {
+  error: CircleAlertIcon,
+  warning: TriangleAlertIcon,
+  success: CheckCircleIcon,
+  info: InfoIcon,
+};
+
+const alertIconClasses = {
+  error: "kcFeedbackErrorIcon",
+  warning: "kcFeedbackWarningIcon",
+  success: "kcFeedbackSuccessIcon",
+  info: "kcFeedbackInfoIcon",
+} as const;
 
 export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
   const {
@@ -35,15 +59,24 @@ export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
   } = props;
 
   const { kcClsx } = getKcClsx({ doUseDefaultCss, classes });
-
   const { msg, msgStr, currentLanguage, enabledLanguages } = i18n;
-
   const { realm, auth, url, message, isAppInitiatedAction } = kcContext;
+  const languageTag = currentLanguage.languageTag;
 
   useEffect(() => {
     document.title =
-      documentTitle ?? msgStr("loginTitle", kcContext.realm.displayName);
-  }, []);
+      documentTitle ?? msgStr("loginTitle", realm.displayName || realm.name);
+  }, [documentTitle, msgStr, realm.displayName, realm.name]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const previousLanguage = html.lang;
+    html.lang = languageTag;
+
+    return () => {
+      html.lang = previousLanguage;
+    };
+  }, [languageTag]);
 
   useSetClassName({
     qualifiedName: "html",
@@ -60,34 +93,55 @@ export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
   if (!isReadyToRender) {
     return null;
   }
-  const languageSelector = () => {
-    return (
-      <div>
-        {realm.internationalizationEnabled && enabledLanguages.length > 1 && (
-          <div className="-mr-3 mt-0.5 justify-end">
-            <div id="kc-locale-wrapper" className="flex justify-end">
-              <DropdownMenu>
+
+  // Keycloak hides action reminders when the application initiated the action.
+  const showMessage =
+    displayMessage &&
+    message !== undefined &&
+    (message.type !== "warning" || !isAppInitiatedAction);
+  const AlertIcon = showMessage ? alertIcons[message.type] : undefined;
+
+  return (
+    <main
+      className={clsx(
+        "auth-shell",
+        kcContext.pageId === "login.ftl" && "auth-sign-in",
+      )}
+    >
+      <Card className="auth-card">
+        <header className="auth-header">
+          {realm.internationalizationEnabled && enabledLanguages.length > 1 && (
+            <div id="kc-locale-wrapper" className="auth-locale">
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    tabIndex={1}
-                    variant="secondary"
-                    size="sm"
-                    aria-label={msgStr("languages")}
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    aria-controls="language-switch1"
-                    className="px-3 py-0"
+                    type="button"
+                    variant="ghost"
+                    className="auth-locale-trigger"
                   >
-                    <div className="flex space-x-2">
-                      <Globe2Icon className="h-5 w-5" />
-                      <span>{currentLanguage.label}</span>
-                    </div>
+                    <Globe2Icon aria-hidden="true" />
+                    <span lang={languageTag}>{currentLanguage.label}</span>
+                    <span className="sr-only">{msg("languages")}</span>
+                    <ChevronDownIcon aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent id="language-switch1" role="menu">
+                <DropdownMenuContent
+                  align="end"
+                  className="auth-locale-menu"
+                  portalled={false}
+                >
                   {enabledLanguages.map(({ languageTag, href, label }, i) => (
-                    <DropdownMenuItem key={languageTag} role="none">
-                      <a role="menuitem" id={`language-${i + 1}`} href={href}>
+                    <DropdownMenuItem key={languageTag} asChild>
+                      <a
+                        id={`language-${i + 1}`}
+                        lang={languageTag}
+                        hrefLang={languageTag}
+                        href={href}
+                        aria-current={
+                          languageTag === currentLanguage.languageTag
+                        }
+                        dir="auto"
+                      >
                         {label}
                       </a>
                     </DropdownMenuItem>
@@ -95,141 +149,107 @@ export function TemplateCustom(props: TemplateProps<KcContext, I18n>) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-  return (
-    <div className="prose flex min-h-screen max-w-none flex-col items-center justify-center bg-background dark:prose-invert">
-      <Card className="md:-[40rem] min-h-screen w-full px-3 py-0 shadow-2xl sm:min-h-fit md:w-[30rem]">
-        <CardContent className="space-y-8 pb-5">
-          <div className="flex justify-end space-x-4 pt-2">
-            {languageSelector()}
-          </div>
-          <header className="text-center">
-            {(() => {
-              const node = !(
-                auth !== undefined &&
-                auth.showUsername &&
-                !auth.showResetCredentials
-              ) ? (
-                <h1 id="kc-page-title">{headerNode}</h1>
-              ) : (
-                <div id="kc-username" className={kcClsx("kcFormGroupClass")}>
-                  <label id="kc-attempted-username">
-                    {auth.attemptedUsername}
-                  </label>
-                  <a
-                    id="reset-login"
-                    href={url.loginRestartFlowUrl}
-                    aria-label={msgStr("restartLoginTooltip")}
-                  >
-                    <div className="kc-login-tooltip">
-                      <i className={kcClsx("kcResetFlowIcon")}></i>
-                      <span className="kc-tooltip-text">
-                        {msg("restartLoginTooltip")}
-                      </span>
-                    </div>
-                  </a>
-                </div>
-              );
-
-              if (displayRequiredFields) {
-                return (
-                  <div className="text-sm">
-                    <div
-                      className={clsx(
-                        kcClsx("kcLabelWrapperClass"),
-                        "subtitle",
-                      )}
-                    >
-                      <span className="subtitle">
-                        <span className="required">*</span>
-                        {msg("requiredFields")}
-                      </span>
-                    </div>
-                    <div>{node}</div>
-                  </div>
-                );
-              }
-
-              return node;
-            })()}
-          </header>
-          <div id="kc-content" className="">
-            <div id="kc-content-wrapper">
-              {/* App-initiated actions should not see warning messages about the need to complete the action during login. */}
-              {displayMessage &&
-                message !== undefined &&
-                (message.type !== "warning" || !isAppInitiatedAction) && (
-                  <div
-                    className={clsx(
-                      `alert-${message.type}`,
-                      kcClsx("kcAlertClass"),
-                      `pf-m-${message?.type === "error" ? "danger" : message.type}`,
-                    )}
-                  >
-                    <div className="pf-c-alert__icon">
-                      {message.type === "success" && (
-                        <span
-                          className={kcClsx("kcFeedbackSuccessIcon")}
-                        ></span>
-                      )}
-                      {message.type === "warning" && (
-                        <span
-                          className={kcClsx("kcFeedbackWarningIcon")}
-                        ></span>
-                      )}
-                      {message.type === "error" && (
-                        <span className={kcClsx("kcFeedbackErrorIcon")}></span>
-                      )}
-                      {message.type === "info" && (
-                        <span className={kcClsx("kcFeedbackInfoIcon")}></span>
-                      )}
-                    </div>
-                    <span
-                      className="text-sm"
-                      dangerouslySetInnerHTML={{
-                        __html: message.summary,
-                      }}
-                    />
-                  </div>
-                )}
-              {children}
-              {auth !== undefined && auth.showTryAnotherWayLink && (
-                <form
-                  id="kc-select-try-another-way-form"
-                  action={url.loginAction}
-                  method="post"
-                >
-                  <div className={kcClsx("kcFormGroupClass")}>
-                    <input type="hidden" name="tryAnotherWay" value="on" />
-                    <a
-                      href="#"
-                      id="try-another-way"
-                      onClick={() => {
-                        document.forms[
-                          "kc-select-try-another-way-form" as never
-                        ].submit();
-                        return false;
-                      }}
-                    >
-                      {msg("doTryAnotherWay")}
-                    </a>
-                  </div>
-                </form>
-              )}
-              {socialProvidersNode}
+          )}
+          <div className="auth-brand">
+            <div className="auth-brand-mark">
+              {/* Solvro's mark from web-hrownik/src/assets/logo_solvro.svg. */}
+              <img src={solvroMark} alt="" width={44} height={35} />
             </div>
+            <span>Solvro Auth</span>
           </div>
-          {displayInfo && (
-            <div className="w-full">
-              <div className="text-foreground">{infoNode}</div>
+          <h1 id="kc-page-title">{headerNode}</h1>
+          {auth?.showUsername && !auth.showResetCredentials && (
+            <div
+              id="kc-username"
+              className={clsx(
+                "auth-attempted-user",
+                kcClsx("kcFormGroupClass"),
+              )}
+            >
+              <span id="kc-attempted-username">{auth.attemptedUsername}</span>
+              <a
+                id="reset-login"
+                className="auth-link"
+                href={url.loginRestartFlowUrl}
+              >
+                <RotateCcwIcon aria-hidden="true" />
+                {msg("restartLoginTooltip")}
+              </a>
             </div>
           )}
-        </CardContent>
+          {displayRequiredFields && (
+            <p className="auth-required-fields">
+              <span className="required">* </span>
+              {msg("requiredFields")}
+            </p>
+          )}
+        </header>
+        <div id="kc-content">
+          <div id="kc-content-wrapper">
+            {showMessage && AlertIcon && (
+              <div
+                role={
+                  message.type === "error" || message.type === "warning"
+                    ? "alert"
+                    : "status"
+                }
+                className={clsx(
+                  "auth-alert",
+                  `alert-${message.type}`,
+                  kcClsx("kcAlertClass"),
+                  `pf-m-${message.type === "error" ? "danger" : message.type}`,
+                )}
+              >
+                <AlertIcon
+                  aria-hidden="true"
+                  className={kcClsx(alertIconClasses[message.type])}
+                />
+                <div
+                  className={clsx(
+                    "auth-alert-message",
+                    kcClsx("kcAlertTitleClass"),
+                  )}
+                  dangerouslySetInnerHTML={{
+                    __html: kcSanitize(message.summary),
+                  }}
+                />
+              </div>
+            )}
+            {children}
+            {auth?.showTryAnotherWayLink && (
+              <form
+                id="kc-select-try-another-way-form"
+                action={url.loginAction}
+                method="post"
+                className="auth-alternate"
+              >
+                <input type="hidden" name="tryAnotherWay" value="on" />
+                <button
+                  id="try-another-way"
+                  type="submit"
+                  className="auth-link"
+                >
+                  {msg("doTryAnotherWay")}
+                </button>
+              </form>
+            )}
+            {socialProvidersNode}
+          </div>
+        </div>
+        {displayInfo && (
+          <div
+            id="kc-info"
+            className={clsx("auth-info", kcClsx("kcSignUpClass"))}
+          >
+            <div
+              id="kc-info-wrapper"
+              className={kcClsx("kcInfoAreaWrapperClass")}
+            >
+              {infoNode}
+            </div>
+          </div>
+        )}
       </Card>
-    </div>
+    </main>
   );
 }
