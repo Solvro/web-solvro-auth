@@ -34,7 +34,7 @@
     "@radix-ui/react-slot": "^1.5.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "keycloakify": "^11.16.5",
+    "keycloakify": "^11.16.7",
     "knip": "^6.57.0",
     "lucide-react": "^1.91.0",
     "react": "^18.2.0",
